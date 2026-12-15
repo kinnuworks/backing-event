@@ -29,6 +29,9 @@ from .results import Boot, parse_serial
 SEED_BASE = 20261215
 
 
+HOLD_PERIOD_S = 0.02  # reverse repeats every 20 ms while held
+
+
 def reverse_delay(seed: int, lo: float = 4.0, hi: float = 6.0) -> float:
     """Seconds after power-on to select reverse. FMVSS 111 S14.2 uses 4.0-6.0 s after the door
     opens; targets may set "reverse_window" only for fast self-tests with a stand-in target."""
@@ -65,13 +68,16 @@ def _hold_reverse(conn: socket.socket, at: float, t0: float, stop: threading.Eve
         if left <= 0:
             break
         time.sleep(min(left, 0.005))
-    if not stop.is_set():
+    # The selector stays in reverse, so the signal repeats every HOLD_PERIOD_S, as a gear
+    # state does on a vehicle bus; timing counts from the first one.
+    while not stop.is_set():
         try:
             conn.sendall(b"R")
-            sent.append(time.monotonic())
         except OSError:
             return
-    stop.wait(60)
+        if not sent:
+            sent.append(time.monotonic())
+        stop.wait(HOLD_PERIOD_S)
 
 
 def boot_once(target: dict, image: str, index: int, timeout_s: float = 60.0,

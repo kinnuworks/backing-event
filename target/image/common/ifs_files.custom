@@ -14,3 +14,4 @@ lib/libscrmem.so.1
 lib/libmemobj.so.1
 usr/lib/libswblit.so
 [perms=0755] migrate=__BE_BIN__/migrate
+[perms=0755] becapture=__BE_BIN__/becapture
