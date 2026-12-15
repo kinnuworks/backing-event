@@ -45,6 +45,18 @@ class Parse(unittest.TestCase):
         b = results.parse_serial("BE frame notanumber\n", 0, 1, 4.5)
         self.assertEqual(len(b.faults), 1)
 
+    def test_timing_line_after_serial_control_byte_is_read(self):
+        # Seen on the QNX 8.0 console: an XON byte (0x11) ahead of the frame line.
+        text = "BE camera-ready 2322032943\nBE reverse 3029314228\n\x11BE frame 3062613203 22\n"
+        b = results.parse_serial(text, 1, 0, 4.15)
+        self.assertAlmostEqual(b.target_reverse_to_image_ms, 33.298975)
+        self.assertTrue(runner._frame_after_reverse(text))
+
+    def test_timing_line_glued_to_other_output_is_read(self):
+        text = "BE reverse 1000000\nPath=0BE frame 2000000 1\n"
+        self.assertIsNotNone(results.parse_serial(text, 0, 1, 4.5).frame_ns)
+        self.assertTrue(runner._frame_after_reverse(text))
+
     def test_wilson_matches_known_value(self):
         lo, hi = results.wilson(200, 200)
         self.assertAlmostEqual(lo, 0.9812, places=3)
