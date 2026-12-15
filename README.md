@@ -9,8 +9,17 @@ It needs QNX because the thing it checks is a time. US rule FMVSS 111 wants the 
 **What it found on QNX 8.0 (in QEMU):**
 
 - The camera-first image showed the rear image within 2.0 s of reverse in 200 of 200 cold boots, median 22 ms.
-- One added line, `waitfor /dev/hd0 10` (the camera waits for the disk), took the worst case to 6.74 s. The gate blocked it and named that line.
+- Three seeded regressions were all blocked, each with its start-up line named. Worst case over 10 boots each, against 23 to 36 ms on main:
+
+  | Seeded change | Line named | Worst case |
+  |---|---|---|
+  | 8 s migration at priority 40, started before the display | 12 | 4.73 s |
+  | the camera waits for the disk, `waitfor /dev/hd0 10` (pictured above) | 10 | 6.74 s |
+  | the same migration, started after the display | 13 | 4.70 s |
+
+  The gate then boots each changed line alone on main, 3 boots per line, to name it; those runs have their own worst cases (6.43 s for `waitfor`).
 - The same camera chain started last, where an app goes in the stock image, missed 2.0 s in 10 of 10 boots.
+- Raw console logs with the timing lines, every boot table and every report page: [evidence/results](evidence/results) ([its README](evidence/results/README.md) lists each result).
 
 ### Evidence
 
