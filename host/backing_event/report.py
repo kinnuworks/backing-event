@@ -106,7 +106,9 @@ td{font:15px/1.5 var(--font-mono);color:var(--ink)}
 @media (max-width:720px){.be-nav{display:none}.be-head .wrap{padding:0 16px}.be-run{font-size:13px;padding:10px 12px;margin-left:auto}
  .be-hero,.be-sec,#boots.be-sec{padding:40px 28px}.verdict{font-size:34px}.reasons{font-size:17px}
  .stats{grid-template-columns:1fr}.stat{border-right:0;border-bottom:1px solid var(--scope-line)}.stat:last-child{border-bottom:0}
- .stat b{font-size:34px}.be-sec h2,#boots h2{font-size:26px}.be-foot .wrap{padding:24px 28px 40px}}
+ .stat b{font-size:34px}.be-sec h2,#boots h2{font-size:26px}.be-foot .wrap{padding:24px 28px 40px}
+ .plot-scroll{overflow-x:auto;margin:0 -12px;padding:0 12px}svg.plot{min-width:640px}
+ .numbers table:not(.meta) td,.numbers thead th{white-space:nowrap}}
 """
 
 
@@ -214,7 +216,7 @@ def render(verdict: Verdict, cand: list[Boot], base: list[Boot] | None, meta: di
 {_stats(verdict, budget_ms)}</section>
 {guilty}
 <section class="be-sec" id="boots"><h2>Reverse to image, every boot</h2>
-<div class="scope">{legend}{_plot(series, budget_ms)}</div></section>
+<div class="scope">{legend}<div class="plot-scroll">{_plot(series, budget_ms)}</div></div></section>
 <section class="be-sec" id="numbers"><h2>Numbers</h2><div class="numbers"><table>
 <thead><tr><th></th><th>On time</th><th>Worst</th><th>p99</th><th>Median</th><th>95% interval, on-time share</th></tr></thead>
 <tbody>{_summary_row('main', verdict.base)}{_summary_row('this change', verdict.cand)}</tbody></table></div></section>
