@@ -1,0 +1,152 @@
+"""Tests for the host harness. Run from the repo root: python3 -m unittest discover -s host/tests -t host"""
+import os
+import sys
+import tempfile
+import unittest
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+sys.path.insert(0, os.path.join(ROOT, "host"))
+os.chdir(ROOT)
+
+from backing_event import buildfile, cli, gate, report, results, runner  # noqa: E402
+
+BASE = """[virtual=x86_64,bios] boot = {
+  startup-x86
+  PATH=/proc/boot procnto-smp-instr
+}
+[+script] .script = {
+  gear &
+  rearcam &
+  rearview &
+  waitfor /dev/screen
+  media slow &
+  nav &
+}
+"""
+# The 26V283 pattern: a heavy first-boot job placed ahead of the camera chain.
+BAD = BASE.replace("  gear &\n", "  gear &\n  migrate-db slow &\n")
+CLEAN = BASE.replace("  nav &\n", "  nav &\n  weather &\n")
+
+
+class Parse(unittest.TestCase):
+    def test_reverse_to_image_uses_first_frame_after_reverse(self):
+        text = "boot...\nBE camera-ready 100\nBE frame 150 0\nBE reverse 5000000000\nBE frame 5300000000 1\nBE frame 5400000000 2\n"
+        b = results.parse_serial(text, 0, 1, 4.5)
+        self.assertEqual(b.reverse_to_image_ms, 300.0)
+        self.assertTrue(b.within_budget)
+
+    def test_no_frame_is_missing_not_zero(self):
+        b = results.parse_serial("BE reverse 10\n", 0, 1, 4.5)
+        self.assertIsNone(b.reverse_to_image_ms)
+        self.assertFalse(b.within_budget)
+
+    def test_garbled_line_is_a_fault(self):
+        b = results.parse_serial("BE frame notanumber\n", 0, 1, 4.5)
+        self.assertEqual(len(b.faults), 1)
+
+    def test_wilson_matches_known_value(self):
+        lo, hi = results.wilson(200, 200)
+        self.assertAlmostEqual(lo, 0.9812, places=3)
+        self.assertEqual(hi, 1.0)
+
+
+class Reverse(unittest.TestCase):
+    def test_seeded_reverse_instant_is_within_s14_2_window(self):
+        for i in range(500):
+            d = runner.reverse_delay(runner.SEED_BASE + i)
+            self.assertGreaterEqual(d, 4.0)
+            self.assertLessEqual(d, 6.0)
+        self.assertEqual(runner.reverse_delay(7), runner.reverse_delay(7))
+
+
+class BuildFile(unittest.TestCase):
+    def test_added_line_is_found_with_its_number(self):
+        chs = buildfile.changes(BASE, BAD)
+        self.assertEqual([c.kind for c in chs], ["added"])
+        self.assertEqual(chs[0].text, "migrate-db slow &")
+        self.assertEqual(chs[0].new_line, 7)
+
+    def test_moved_line_is_reported_as_moved(self):
+        moved = BASE.replace("  rearcam &\n", "").replace("  nav &\n", "  nav &\n  rearcam &\n")
+        chs = buildfile.changes(BASE, moved)
+        self.assertIn("moved", [c.kind for c in chs])
+
+    def test_apply_only_reproduces_single_change(self):
+        chs = buildfile.changes(BASE, BAD)
+        self.assertEqual(buildfile.apply_only(BASE, BAD, chs[0]).strip(), BAD.strip())
+
+
+class Gate(unittest.TestCase):
+    def mk(self, ms):
+        out = []
+        for i, v in enumerate(ms):
+            b = results.Boot(index=i, seed=i, reverse_after_power_s=5.0)
+            if v is not None:
+                b.reverse_ns, b.frame_ns = 0, int(v * 1e6)
+            out.append(b)
+        return out
+
+    def test_over_budget_blocks(self):
+        v = gate.judge(self.mk([300, 310, 2100]))
+        self.assertFalse(v.passed)
+
+    def test_missing_image_blocks(self):
+        self.assertFalse(gate.judge(self.mk([300, None])).passed)
+
+    def test_regression_within_budget_blocks(self):
+        v = gate.judge(self.mk([900] * 5), self.mk([300] * 5), tolerance_ms=100)
+        self.assertFalse(v.passed)
+
+    def test_same_timing_passes(self):
+        self.assertTrue(gate.judge(self.mk([300] * 5), self.mk([300] * 5)).passed)
+
+    def test_report_states_verdict(self):
+        v = gate.judge(self.mk([300, 2500]))
+        page = report.render(v, self.mk([300, 2500]), None, {})
+        self.assertIn('data-verdict="blocked"', page)
+        self.assertIn("FMVSS 111 budget", page)
+
+
+class EndToEnd(unittest.TestCase):
+    """Runs the real harness against the TEST DOUBLE target (host/targets/selftest.json)."""
+
+    def gate(self, cand_text):
+        d = tempfile.mkdtemp(prefix="be-test-")
+        base, cand = os.path.join(d, "base.build"), os.path.join(d, "cand.build")
+        with open(base, "w") as f:
+            f.write(BASE)
+        with open(cand, "w") as f:
+            f.write(cand_text)
+        out = os.path.join(d, "out")
+        rc = cli.main(["gate", "--target", "host/targets/selftest.json", "--base", base, "--cand", cand,
+                       "-n", "3", "--attr-n", "2", "--out", out])
+        import json
+        with open(os.path.join(out, "verdict.json")) as f:
+            v = json.load(f)
+        with open(os.path.join(out, "report.html")) as f:
+            page = f.read()
+        return rc, v, page
+
+    def test_clean_change_passes(self):
+        rc, v, page = self.gate(CLEAN)
+        self.assertEqual(rc, 0, v)
+        self.assertTrue(v["passed"])
+        self.assertEqual(v["cand"]["missing"], 0)
+
+    def test_recall_pattern_is_blocked_and_named(self):
+        rc, v, page = self.gate(BAD)
+        self.assertEqual(rc, 1)
+        self.assertFalse(v["passed"])
+        self.assertEqual(len(v["guilty"]), 1)
+        self.assertIn("migrate-db slow &", v["guilty"][0]["change"])
+        self.assertIn("migrate-db slow &", page)
+
+    def test_no_frame_is_blocked(self):
+        rc, v, _ = self.gate(BASE.replace("  nav &\n", "  nav &\n  no-frame &\n"))
+        self.assertEqual(rc, 1)
+        self.assertGreater(v["cand"]["missing"], 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

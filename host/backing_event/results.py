@@ -1,0 +1,145 @@
+"""Turns the target's serial output into boot records and summary numbers.
+
+The QNX image prints one line per timing event on its console, all on the target's own
+monotonic clock (nanoseconds since boot):
+
+    BE camera-ready <ns>
+    BE reverse <ns>
+    BE frame <ns> <seq>
+    BE fault <text>
+
+Reverse-to-image is `frame - reverse` for the first frame posted after reverse, measured on
+that one clock, which is what FMVSS 111 S5.5.3/S6.2.3 time ("within 2.0 seconds of the start
+of a backing event").
+"""
+from __future__ import annotations
+
+import json
+import math
+from dataclasses import asdict, dataclass, field
+
+BUDGET_MS = 2000.0  # FMVSS 111 S5.5.3 / S6.2.3
+
+
+@dataclass
+class Boot:
+    index: int
+    seed: int
+    reverse_after_power_s: float          # host-side: when reverse was selected (S14.2: 4.0-6.0 s)
+    camera_ready_ns: int | None = None
+    reverse_ns: int | None = None
+    frame_ns: int | None = None
+    faults: list[str] = field(default_factory=list)
+    timed_out: bool = False
+
+    @property
+    def reverse_to_image_ms(self) -> float | None:
+        if self.reverse_ns is None or self.frame_ns is None:
+            return None
+        return (self.frame_ns - self.reverse_ns) / 1e6
+
+    @property
+    def within_budget(self) -> bool:
+        v = self.reverse_to_image_ms
+        return v is not None and v <= BUDGET_MS
+
+    def to_json(self) -> dict:
+        d = asdict(self)
+        d["reverse_to_image_ms"] = self.reverse_to_image_ms
+        return d
+
+
+def parse_serial(text: str, index: int, seed: int, reverse_after_power_s: float) -> Boot:
+    """Reads one boot's console text. Unknown lines are ignored; malformed BE lines are faults."""
+    boot = Boot(index=index, seed=seed, reverse_after_power_s=reverse_after_power_s)
+    for raw in text.splitlines():
+        line = raw.strip()
+        if not line.startswith("BE "):
+            continue
+        parts = line.split()
+        try:
+            kind = parts[1]
+            if kind == "camera-ready":
+                boot.camera_ready_ns = int(parts[2])
+            elif kind == "reverse":
+                if boot.reverse_ns is None:
+                    boot.reverse_ns = int(parts[2])
+            elif kind == "frame":
+                ns = int(parts[2])
+                if boot.reverse_ns is not None and ns >= boot.reverse_ns and boot.frame_ns is None:
+                    boot.frame_ns = ns
+            elif kind == "fault":
+                boot.faults.append(" ".join(parts[2:]))
+        except (IndexError, ValueError):
+            boot.faults.append(f"unreadable line: {line[:80]}")
+    return boot
+
+
+def wilson(k: int, n: int, z: float = 1.959963984540054) -> tuple[float, float]:
+    if n == 0:
+        return (0.0, 1.0)
+    p = k / n
+    den = 1 + z * z / n
+    centre = (p + z * z / (2 * n)) / den
+    half = z * math.sqrt(p * (1 - p) / n + z * z / (4 * n * n)) / den
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def percentile(xs: list[float], q: float) -> float:
+    s = sorted(xs)
+    if not s:
+        return float("nan")
+    pos = (len(s) - 1) * q
+    lo, hi = math.floor(pos), math.ceil(pos)
+    return s[lo] + (s[hi] - s[lo]) * (pos - lo)
+
+
+@dataclass
+class Summary:
+    n: int
+    measured: int
+    within: int
+    worst_ms: float | None
+    p99_ms: float | None
+    median_ms: float | None
+    spread_ms: float | None
+    wilson_low: float
+    wilson_high: float
+    missing: int
+
+    def to_json(self) -> dict:
+        return asdict(self)
+
+
+def summarise(boots: list[Boot], budget_ms: float = BUDGET_MS) -> Summary:
+    vals = [b.reverse_to_image_ms for b in boots if b.reverse_to_image_ms is not None]
+    within = sum(1 for v in vals if v <= budget_ms)
+    lo, hi = wilson(within, len(boots))
+    return Summary(
+        n=len(boots),
+        measured=len(vals),
+        within=within,
+        worst_ms=max(vals) if vals else None,
+        p99_ms=percentile(vals, 0.99) if vals else None,
+        median_ms=percentile(vals, 0.5) if vals else None,
+        spread_ms=(max(vals) - min(vals)) if vals else None,
+        wilson_low=lo,
+        wilson_high=hi,
+        missing=len(boots) - len(vals),
+    )
+
+
+def save(path: str, boots: list[Boot], meta: dict) -> None:
+    with open(path, "w") as f:
+        json.dump({"meta": meta, "boots": [b.to_json() for b in boots]}, f, indent=1)
+
+
+def load(path: str) -> tuple[dict, list[Boot]]:
+    with open(path) as f:
+        d = json.load(f)
+    boots = []
+    for b in d["boots"]:
+        b = dict(b)
+        b.pop("reverse_to_image_ms", None)
+        boots.append(Boot(**b))
+    return d["meta"], boots

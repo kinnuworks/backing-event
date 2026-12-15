@@ -1,0 +1,7 @@
+{
+  "about": "TEST DOUBLE target for the harness's own tests. Not QNX; never used for any reported number.",
+  "qemu": ["python3", "-I", "host/tests/fake_target.py", "{image}", "{gear}"],
+  "build": "cp {buildfile} {out}",
+  "reverse_window": [0.2, 0.4],
+  "timeout_s": 4
+}
