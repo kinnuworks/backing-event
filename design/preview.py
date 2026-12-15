@@ -2,7 +2,7 @@
 
     python3 design/preview.py            # writes design/preview/{blocked,pass,blocked-flaky}.html and index.html
 
-States, all real gate results from QNX 8.0 boots in QEMU saved under out/evidence:
+States, all real gate results from QNX 8.0 boots in QEMU saved under out/evidence-run2 (BE_EV picks another run):
   blocked        reg-1: a change the gate blocked and attributed to one build-file line
   pass           clean-3: a change that passed
   blocked-flaky  clean-1: a change blocked with no single line to blame
@@ -20,7 +20,7 @@ from backing_event import report, results  # noqa: E402
 from backing_event.gate import Verdict  # noqa: E402
 from backing_event.results import Summary  # noqa: E402
 
-EV = os.path.join(ROOT, "out", "evidence")
+EV = os.environ.get("BE_EV", os.path.join(ROOT, "out", "evidence-run2"))
 OUT = os.path.join(ROOT, "design", "preview")
 # index.html only: ?state=pass|blocked-flaky|result opens that page, for the screenshot checks.
 SCRIPT = """<script>(function(){var s=new URLSearchParams(location.search).get('state');
@@ -40,8 +40,6 @@ def _verdict(path):
 
 def _case(name):
     d = os.path.join(EV, name)
-    if not os.path.exists(os.path.join(d, "verdict.json")):
-        d = os.path.join(ROOT, "out", "evidence-run1", name)
     meta, cand = results.load(os.path.join(d, "cand.json"))
     _, base = results.load(os.path.join(d, "base.json"))
     return _verdict(os.path.join(d, "verdict.json")), cand, base, meta
