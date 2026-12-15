@@ -1,55 +1,74 @@
 # Backing Event
 
-Backing Event boots a QNX head-unit image hundreds of times and blocks any change that makes the rear camera late, naming the build-file line that caused it.
+Backing Event boots a QNX 8.0 head-unit image over and over, selects reverse the way the FMVSS 111 test does, and blocks any build change that makes the rear camera late, naming the start-up line that caused it.
 
-It needs QNX because the answer it checks for is a time. US rule FMVSS 111 wants the rear image on screen within 2.0 seconds of the driver selecting reverse, and QNX lets a boot image start the camera path first, in a fixed order, with message passing that hands the camera chain the priority of the display waiting on it.
+It needs QNX because the thing it checks is a time. US rule FMVSS 111 wants the rear image on screen within 2.0 seconds of the driver selecting reverse. A QNX boot image can start the camera path from its own start-up script before the disks mount, and QNX message passing runs the gear service at the priority of the display waiting on it.
 
-Status: the host side (runner, gate, report, CLI) runs and is tested against a stand-in target. The QNX image is being built for QEMU. No numbers from a real QNX boot are in this repo yet.
+**Where it stands:** the camera-first QNX 8.0 image runs in QEMU. In our own test boots (5 cold boots, x86_64, software emulation) the first frame after reverse was posted within 2.0 s every time: median 31 ms, worst 95 ms, timed on the host clock. The camera chain is armed 0.6 s after power-on. The full evidence run (200 boots and six held-out seeded changes) is in progress; its numbers will replace these.
 
 ## Try it in 30 seconds
 
+Without QNX, the gate loop runs against a stand-in target:
+
 ```bash
 git clone https://github.com/kinnuworks/backing-event && cd backing-event
-./check.sh
+python3 host/tests/test_backing_event.py
 ```
 
-`check.sh` runs the whole gate loop against a stand-in target (`host/targets/selftest.json`, a test double that prints the same timing lines as the QNX image). One change passes; one that adds a slow job ahead of the camera is blocked:
+One change passes. One that adds a slow job ahead of the camera is blocked and named:
 
 ```
-BLOCKED: worst case regressed from 52 ms to 871 ms (tolerance 100 ms)
+BLOCKED: worst case regressed from 56 ms to 869 ms (tolerance 100 ms)
   caused by added (line 7): migrate-db slow &
 ```
 
-Those milliseconds come from the stand-in, not from QNX.
+Those milliseconds come from the stand-in (`host/tests/fake_target.py`), not from QNX. With QNX SDP 8.0 installed, `./check.sh` also builds the target programs with `qcc` and boots the real image once.
 
 ## Why this exists
 
-Software changes keep making rear cameras late or blank, and today owners and NHTSA find out before the build does:
+Software changes keep making rear cameras late or blank, and owners and NHTSA find out before the build does:
 
 - Tesla recall 26V283: after firmware 2026.8.6, camera streams could fail to reach the main computer for up to 11 seconds after power-up, on 218,868 vehicles ([NHTSA report](https://static.nhtsa.gov/odi/rcl/2026/RCLRPT-26V283-7135.pdf)).
-- Ford recall 25V-315: the rear-view image may be frozen, missing or delayed, on 1,076,138 vehicles, from a sequencing fault in SYNC software (NHTSA).
+- Ford recall 25V-315: the rear-view image "may be frozen, missing, or delayed", on 1,076,138 vehicles, from a sequencing fault in SYNC software (NHTSA).
 - Stellantis recall 26V531: radio software may keep the rear-view image from displaying, on 844,028 vehicles (NHTSA).
 
 ## How it works
 
-1. **The image.** A QNX 8.0 build file starts the camera chain first: `gear` (the transmission signal), `rearcam` (camera frames in a shared-memory ring) and `rearview` (a Screen window, set up before reverse). The rest of the system starts after.
-2. **The boots.** `backing-event run` cold-boots the image in QEMU. Reverse is selected 4.0 to 6.0 seconds after power-on, as in the FMVSS 111 S14.2 test, at a seeded random instant. The target stamps reverse and the first posted frame on its own clock.
-3. **The gate.** `backing-event gate` boots the main build and the candidate. The candidate fails if any boot misses 2.0 s, shows no image, or its worst case is more than 100 ms slower than main's. On a failure it applies each changed build-file line to main on its own, boots it, and names the lines that fail alone.
+1. **The image.** [target/image/mkimage.sh](target/image/mkimage.sh) builds a QNX 8.0 QEMU image with `mkqnximage` and adds the camera chain ([target/image/common/be_chain.sh](target/image/common/be_chain.sh)) to the boot image's start-up script, ahead of `startup.sh`. The chain starts the gear-line serial driver, `gear`, Screen on a virtual display, `rearcam` and `rearview`, in that order.
+2. **The boots.** `backing-event run` cold-boots the image in QEMU with `-snapshot`, so every boot starts from the same disk. Reverse goes down a second UART at a seeded instant 4.0 to 6.0 seconds after power-on, as in the FMVSS 111 S14.2 procedure. Reverse-to-image is timed on the host, from the moment reverse is sent to the moment the target reports the first frame posted after it. A slow boot counts against the budget, as it would in a car. The target's own timestamps are kept next to each host number.
+3. **The gate.** `backing-event gate` boots main and the change. The change fails if any boot misses 2.0 s, shows no image, or has a worst case more than 100 ms slower than main's. It then applies each changed start-up line to main on its own, boots it, and names the lines that fail alone.
 4. **The report.** One HTML page: the verdict, the guilty line, and every boot plotted against the 2.0 s line.
 
 ## How it uses QNX
 
-- **Message passing with priority inheritance** ([target/gear.c](target/gear.c)): `rearview` sends `gear` a request and stays reply-blocked until reverse arrives. The kernel runs `gear` at the waiting client's priority.
-- **The global name service** (`name_attach`, `name_open`) connects the three programs without fixed paths.
-- **Shared memory** ([target/rearcam.c](target/rearcam.c)): the camera writes frames to a ring the display maps read-only.
-- **Screen** ([target/rearview.c](target/rearview.c)): the window and buffers exist before reverse, so the first frame is one copy and one post.
-- **mkifs build files** are what the gate reads, diffs and boots.
+- **Boot image start-up script**: the camera chain runs from the IFS start-up script, before the system and data partitions mount ([target/image/common/be_chain.sh](target/image/common/be_chain.sh), snippets in [target/image/common](target/image/common)).
+- **Message passing with priority inheritance** ([target/gear.c](target/gear.c), [target/rearview.c](target/rearview.c)): `rearview` sends `gear` a request and stays reply-blocked until reverse arrives. The kernel runs `gear` at the waiting client's priority.
+- **Name service** (`name_attach`, `name_open`) connects the programs without fixed paths.
+- **Shared memory** ([target/rearcam.c](target/rearcam.c)): the camera writes frames to a ring that the display maps.
+- **Screen** ([target/rearview.c](target/rearview.c)): the window and its buffers exist before reverse, so the first frame is one copy, one post and one flush.
+- **Priorities** (`on -p`): the held-out changes in [evidence/seeded](evidence/seeded) start the same CPU-heavy migration ([target/migrate.c](target/migrate.c)) below and above the camera's priority.
+
+## Build and run with QNX
+
+- QNX SDP 8.0 (free non-commercial licence from QNX Everywhere), installed with QNX Software Center on a Linux x86_64 host. We use an Ubuntu 24.04 x86_64 VM.
+- Toolchain: `qcc -Vgcc_ntox86_64` (gcc 12.2). Target: QNX 8.0 x86_64 under QEMU (`qemu-system-x86_64`, 2 vCPUs, 1 GB).
+
+```bash
+source ~/qnx800/qnxsdp-env.sh
+make -C target ARCH=x86_64                             # gear, rearcam, rearview, migrate
+target/image/mkimage.sh camera-first x86_64 out/img    # image in out/img/out
+PYTHONPATH=host python3 -m backing_event.cli run \
+  --target host/targets/qnx-x86_64.json --image out/img/out -n 20 --out boots.json
+evidence/run_seeded.sh                                 # every number in this README
+```
+
+`host/targets/qnx-x86_64.json` holds the QEMU command line and the image build command. Its build command runs inside our VM through `orb run -m qnx`; change that prefix for your own Linux host.
 
 ## What doesn't work yet
 
-- No QNX boot numbers yet; the QNX image and its QEMU target are in progress.
-- QEMU leaves out flash load time and the camera's link lock-up, so its numbers can catch regressions between builds but are not hardware timings.
-- Without a clip file the camera draws a labelled test pattern.
+- This is QEMU with software emulation, not a car. It leaves out flash load and the camera's link lock-up, and its timing moves with host load. The numbers catch regressions between builds; they are not hardware timings.
+- No real camera: `rearcam` publishes a labelled test pattern. SDP 8.0 has no QEMU display driver, so Screen composes into a virtual display.
+- A frozen stream, where frames stop changing after the first, is not detected yet. The gate checks the first frame after reverse.
 
 ## Licence
 
