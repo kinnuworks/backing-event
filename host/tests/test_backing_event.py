@@ -120,6 +120,12 @@ class Gate(unittest.TestCase):
         self.assertFalse(v.passed)
         self.assertIn("no boots", " ".join(v.reasons))
 
+    def test_report_with_no_boots_says_nothing_was_measured(self):
+        page = report.render(gate.judge([], []), [], [], {})
+        self.assertIn('data-verdict="blocked"', page)
+        self.assertNotIn("makes the rear camera late", page)
+        self.assertIn("no boots were measured", page)
+
     def test_cli_refuses_zero_boots(self):
         for argv in (["gate", "--target", "host/targets/selftest.json", "--base", "x", "--cand", "y",
                       "-n", "0", "--out", "z"],
