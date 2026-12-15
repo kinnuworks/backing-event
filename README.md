@@ -1,5 +1,7 @@
 # Backing Event
 
+[![host tests](https://github.com/kinnuworks/backing-event/actions/workflows/host-tests.yml/badge.svg)](https://github.com/kinnuworks/backing-event/actions/workflows/host-tests.yml)
+
 ![Backing Event blocking a change: on main the rear camera shows 18 to 36 ms after reverse; with the line `waitfor /dev/hd0 10` added, all ten QNX cold boots take 5.4 to 6.7 s, above the dashed FMVSS 111 2.0 s line, and the gate names that line](design/out/readme-hero.png)
 
 Backing Event boots a QNX 8.0 head-unit image over and over, selects reverse the way the FMVSS 111 test does, and blocks any build change that makes the rear camera late, naming the start-up line that caused it.
