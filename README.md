@@ -6,7 +6,13 @@ Backing Event boots a QNX 8.0 head-unit image over and over, selects reverse the
 
 It needs QNX because the thing it checks is a time. US rule FMVSS 111 wants the rear image on screen within 2.0 seconds of the driver selecting reverse. A QNX boot image can start the camera path from its own start-up script before the disks mount, and QNX message passing runs the gear service at the priority of the display waiting on it.
 
-**Where it stands:** the camera-first QNX 8.0 image runs in QEMU. In our own test boots (5 cold boots, x86_64, software emulation) the first frame after reverse was posted within 2.0 s every time: median 31 ms, worst 95 ms, timed on the host clock. The camera chain is armed 0.6 s after power-on. The full evidence run (200 boots and six held-out seeded changes) is in progress; its numbers will replace these.
+**Where it stands.** Evidence, stated plainly: no real users yet; it was built for this hackathon. Instead: our own test boots of the QNX 8.0 image in QEMU (x86_64, software emulation), on seeded changes we wrote, modelled on the recalls below. Each one reruns from the repo with one command.
+
+- Claim: the gate blocks a change that makes the rear camera late, and names the line. Evidence type: our own test boots in QEMU, not real users. Result: 3 of 3 seeded regressions blocked, each with its line named (95% Wilson interval 43.9% to 100%). The worst: `waitfor /dev/hd0 10` ahead of the camera took the worst case from 25 ms to 6.27 s, with 10 of 10 boots over 2.0 s. Rerun: `evidence/run_seeded.sh`.
+- Claim: clean changes pass. Result: 2 of 3 passed (95% Wilson interval 20.8% to 93.9%). The third, an 8-second migration at priority 5 started after the camera, was blocked: the worst case rose from 29 ms to 136 ms on the host clock, over the 100 ms tolerance (21 ms to 56 ms on the guest's own clock). Rerun: `evidence/run_seeded.sh`.
+- The camera chain is armed 0.6 s after power-on, before the system disks mount.
+
+Limits: n is small (3 and 3, 10 boots per side), the changes are ours, and QEMU is not a car (see "What doesn't work yet"). A first run on a heavily loaded host is reported in [evidence/EVAL_PLAN.md](evidence/EVAL_PLAN.md) with what changed after it.
 
 ## Try it in 30 seconds
 
