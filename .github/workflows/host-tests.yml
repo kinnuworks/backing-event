@@ -1,0 +1,17 @@
+name: host tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Harness tests against the test-double target (no QNX needed)
+        working-directory: host
+        run: python3 -m unittest -v tests.test_backing_event
