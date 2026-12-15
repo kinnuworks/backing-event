@@ -4,7 +4,12 @@
 
 Backing Event boots a QNX 8.0 head-unit image over and over, selects reverse the way the FMVSS 111 test does, and blocks any build change that makes the rear camera late, naming the start-up line that caused it.
 
-It needs QNX because the thing it checks is a time. US rule FMVSS 111 wants the rear image on screen within 2.0 seconds of the driver selecting reverse. A QNX boot image can start the camera path from its own start-up script before the disks mount, and QNX message passing runs the gear service at the priority of the display waiting on it.
+It needs QNX because the thing it checks is a time: US rule FMVSS 111 wants the rear image on screen within 2.0 seconds of the driver selecting reverse.
+
+**Why QNX and not any OS.** FMVSS 111 is a deadline, and two things in this repo decide whether it is met. Both are QNX features, and both are measured here:
+
+- *The boot image starts the camera first.* The camera chain runs from the QNX boot image's own start-up script, before the disks mount. Across the 200 boots it was ready a median 0.29 s after boot on the QNX monotonic clock (worst 1.12 s). Started last, where an app goes in the stock image, the same programs showed no image within 40 s in 10 of 10 boots.
+- *Priority decides who waits.* QNX schedules strictly by priority. The same 8-second migration job passes at priority 5, below the camera chain, and is blocked at priority 40, above it, where the camera went from 23 ms to 4.73 s. `rearview` waits on `gear` through QNX message passing, so `gear` runs at its client's priority. Because the outcome follows from the priorities, the gate can name the line that broke it.
 
 **What it found on QNX 8.0 (in QEMU):**
 
