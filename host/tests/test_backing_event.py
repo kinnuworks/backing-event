@@ -213,5 +213,18 @@ class QuietHost(unittest.TestCase):
         self.assertIn("host_load", boots[0].to_json())
 
 
+class Capture(unittest.TestCase):
+    def test_beimg_block_round_trips_to_png(self):
+        import base64
+        from backing_event import capture
+        ppm = b"P6\n2 1\n255\n" + bytes([255, 0, 0, 0, 0, 255])
+        b64 = base64.b64encode(ppm).decode()
+        text = "noise\n\x11BEIMG begin 2 1 5000\nBEIMG " + b64[:8] + "\nBEIMG " + b64[8:] + "\nBEIMG end\n"
+        got, ns = capture.ppm_from_log(text)
+        self.assertEqual(got, ppm)
+        self.assertEqual(ns, 5000)
+        self.assertTrue(capture.png_from_ppm(got).startswith(b"\x89PNG"))
+
+
 if __name__ == "__main__":
     unittest.main()
