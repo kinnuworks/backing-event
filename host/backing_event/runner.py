@@ -3,8 +3,9 @@
 Each boot starts with QEMU powered off (a fresh process). After a seeded delay of 4.0 to 6.0 s
 from power-on (S14.2 selects reverse 4.0-6.0 s after the driver's door opens; we count from
 power-on, which is stricter), the harness sends 'R' down the gear line, a second serial port
-the target's gear resource manager reads. The target stamps the reverse and the first frame on
-its own clock and prints them on the console; see results.py.
+the target's gear resource manager reads. The harness stamps on its own clock when it sent 'R'
+and when the first frame line after reverse arrived; the target also prints its own stamps.
+See results.py for which clock decides.
 
 The QEMU command comes from the target config (targets/*.json), with {image}, {gear} and
 {serial} filled in, so the same harness drives an aarch64 image under HVF or an x86_64 image
@@ -38,7 +39,7 @@ def load_target(path: str) -> dict:
         return json.load(f)
 
 
-def _send_reverse(sock_path: str, at: float, t0: float, stop: threading.Event) -> None:
+def _send_reverse(sock_path: str, at: float, t0: float, stop: threading.Event, sent: list) -> None:
     # The target listens on the gear line; connect early, then send 'R' at the right moment.
     deadline = t0 + 30
     conn = None
@@ -54,10 +55,10 @@ def _send_reverse(sock_path: str, at: float, t0: float, stop: threading.Event) -
     if conn is None:
         return
     with conn:
-        _hold_reverse(conn, at, t0, stop)
+        _hold_reverse(conn, at, t0, stop, sent)
 
 
-def _hold_reverse(conn: socket.socket, at: float, t0: float, stop: threading.Event) -> None:
+def _hold_reverse(conn: socket.socket, at: float, t0: float, stop: threading.Event, sent: list) -> None:
     while not stop.is_set():
         left = t0 + at - time.monotonic()
         if left <= 0:
@@ -66,6 +67,7 @@ def _hold_reverse(conn: socket.socket, at: float, t0: float, stop: threading.Eve
     if not stop.is_set():
         try:
             conn.sendall(b"R")
+            sent.append(time.monotonic())
         except OSError:
             return
     stop.wait(60)
@@ -80,10 +82,12 @@ def boot_once(target: dict, image: str, index: int, timeout_s: float = 60.0,
     gear = os.path.join(tmp, "gear.sock")
     cmd = [part.format(image=image, gear=gear) for part in target["qemu"]]
     stop = threading.Event()
+    sent: list[float] = []
+    frame_seen_at = None
     t0 = time.monotonic()
     proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                             stdin=subprocess.DEVNULL, bufsize=0)
-    sender = threading.Thread(target=_send_reverse, args=(gear, at, t0, stop), daemon=True)
+    sender = threading.Thread(target=_send_reverse, args=(gear, at, t0, stop, sent), daemon=True)
     sender.start()
     out = bytearray()
     timed_out = True
@@ -101,6 +105,7 @@ def boot_once(target: dict, image: str, index: int, timeout_s: float = 60.0,
             if "BE reverse" in text:
                 saw_reverse = True
             if saw_reverse and _frame_after_reverse(text):
+                frame_seen_at = time.monotonic()
                 timed_out = False
                 break
         elif proc.poll() is not None:
@@ -119,6 +124,10 @@ def boot_once(target: dict, image: str, index: int, timeout_s: float = 60.0,
             f.write(text)
     boot = parse_serial(text, index, seed, at)
     boot.timed_out = timed_out
+    if sent:
+        boot.host_reverse_ms = (sent[0] - t0) * 1e3
+        if frame_seen_at is not None:
+            boot.host_frame_ms = (frame_seen_at - t0) * 1e3
     if timed_out:
         boot.faults.append(f"no frame after reverse within {timeout_s:.0f} s")
     return boot

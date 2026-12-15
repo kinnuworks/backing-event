@@ -8,9 +8,12 @@ monotonic clock (nanoseconds since boot):
     BE frame <ns> <seq>
     BE fault <text>
 
-Reverse-to-image is `frame - reverse` for the first frame posted after reverse, measured on
-that one clock, which is what FMVSS 111 S5.5.3/S6.2.3 time ("within 2.0 seconds of the start
-of a backing event").
+Reverse-to-image is timed on the host: from the moment the harness selects reverse on the gear
+line to the moment the target's `BE frame` line for the first frame after reverse reaches the
+host. FMVSS 111 S5.5.3/S6.2.3 count from the start of the backing event ("within 2.0 seconds of
+the start of a backing event"), so a target that is still booting, or notices reverse late, is
+charged for it. The target's own stamps (`frame - reverse`, one clock) are kept as well, and are
+used only when a record has no host stamps.
 """
 from __future__ import annotations
 
@@ -31,12 +34,26 @@ class Boot:
     frame_ns: int | None = None
     faults: list[str] = field(default_factory=list)
     timed_out: bool = False
+    host_reverse_ms: float | None = None  # host clock, ms after power-on: 'R' sent on the gear line
+    host_frame_ms: float | None = None    # host clock, ms after power-on: the BE frame line arrived
 
     @property
-    def reverse_to_image_ms(self) -> float | None:
+    def clock(self) -> str:
+        return "host" if self.host_reverse_ms is not None and self.host_frame_ms is not None else "target"
+
+    @property
+    def target_reverse_to_image_ms(self) -> float | None:
         if self.reverse_ns is None or self.frame_ns is None:
             return None
         return (self.frame_ns - self.reverse_ns) / 1e6
+
+    @property
+    def reverse_to_image_ms(self) -> float | None:
+        if self.clock == "host":
+            if self.frame_ns is None:
+                return None
+            return self.host_frame_ms - self.host_reverse_ms
+        return self.target_reverse_to_image_ms
 
     @property
     def within_budget(self) -> bool:
@@ -46,6 +63,8 @@ class Boot:
     def to_json(self) -> dict:
         d = asdict(self)
         d["reverse_to_image_ms"] = self.reverse_to_image_ms
+        d["target_reverse_to_image_ms"] = self.target_reverse_to_image_ms
+        d["clock"] = self.clock
         return d
 
 
@@ -140,6 +159,7 @@ def load(path: str) -> tuple[dict, list[Boot]]:
     boots = []
     for b in d["boots"]:
         b = dict(b)
-        b.pop("reverse_to_image_ms", None)
+        for k in ("reverse_to_image_ms", "target_reverse_to_image_ms", "clock"):
+            b.pop(k, None)
         boots.append(Boot(**b))
     return d["meta"], boots
