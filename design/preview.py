@@ -67,6 +67,11 @@ def main():
             _write("index.html", page)
         if state == "pass":
             _write("result.html", page)
+    # every saved run-2 case, under its own name
+    for name in sorted(os.listdir(EV)):
+        if os.path.exists(os.path.join(EV, name, "verdict.json")):
+            v, cand, base, meta = _case(name)
+            _write(name + ".html", report.render(v, cand, base, meta))
     print(OUT)
 
 
