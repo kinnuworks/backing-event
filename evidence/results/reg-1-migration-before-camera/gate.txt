@@ -1,0 +1,25 @@
+boot    0: reverse at 4.71 s, image 15 ms
+boot    1: reverse at 4.15 s, image 19 ms
+boot    2: reverse at 4.17 s, image 23 ms
+boot    3: reverse at 4.77 s, image 20 ms
+boot    4: reverse at 5.18 s, image 20 ms
+boot    5: reverse at 5.22 s, image 20 ms
+boot    6: reverse at 4.09 s, image 18 ms
+boot    7: reverse at 4.99 s, image 22 ms
+boot    8: reverse at 5.34 s, image 21 ms
+boot    9: reverse at 4.23 s, image 17 ms
+boot    0: reverse at 4.71 s, image 4183 ms
+boot    1: reverse at 4.15 s, image 4735 ms
+boot    2: reverse at 4.17 s, image 4385 ms
+boot    3: reverse at 4.77 s, image 3777 ms
+boot    4: reverse at 5.18 s, image 3606 ms
+boot    5: reverse at 5.22 s, image 3303 ms
+boot    6: reverse at 4.09 s, image 4427 ms
+boot    7: reverse at 4.99 s, image 3539 ms
+boot    8: reverse at 5.34 s, image 3158 ms
+boot    9: reverse at 4.23 s, image 4278 ms
+boot    0: reverse at 4.71 s, image 3884 ms
+boot    1: reverse at 4.15 s, image 4382 ms
+boot    2: reverse at 4.17 s, image 4398 ms
+BLOCKED: 10 of 10 boots over the 2.0 s budget (worst 4.73 s); worst case regressed from 23 ms to 4735 ms (tolerance 100 ms)
+  caused by added (line 12): on -p 40 migrate -s 8 &

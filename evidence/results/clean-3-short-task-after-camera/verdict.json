@@ -1,0 +1,30 @@
+{
+ "passed": true,
+ "reasons": [],
+ "base": {
+  "n": 10,
+  "measured": 10,
+  "within": 10,
+  "worst_ms": 58.53604100411758,
+  "p99_ms": 57.01477478418383,
+  "median_ms": 26.874124501773622,
+  "spread_ms": 40.455583002767526,
+  "wilson_low": 0.7224672001371107,
+  "wilson_high": 0.9999999999999999,
+  "missing": 0
+ },
+ "cand": {
+  "n": 10,
+  "measured": 10,
+  "within": 10,
+  "worst_ms": 73.73745800578035,
+  "p99_ms": 69.90441056448617,
+  "median_ms": 23.73983299912652,
+  "spread_ms": 55.5860830063466,
+  "wilson_low": 0.7224672001371107,
+  "wilson_high": 0.9999999999999999,
+  "missing": 0
+ },
+ "guilty": [],
+ "cleared": []
+}

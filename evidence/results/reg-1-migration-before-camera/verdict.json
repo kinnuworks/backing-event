@@ -1,0 +1,49 @@
+{
+ "passed": false,
+ "reasons": [
+  "10 of 10 boots over the 2.0 s budget (worst 4.73 s)",
+  "worst case regressed from 23 ms to 4735 ms (tolerance 100 ms)"
+ ],
+ "base": {
+  "n": 10,
+  "measured": 10,
+  "within": 10,
+  "worst_ms": 23.207666992675513,
+  "p99_ms": 23.067885652708355,
+  "median_ms": 19.62364600331057,
+  "spread_ms": 7.818458994734101,
+  "wilson_low": 0.7224672001371107,
+  "wilson_high": 0.9999999999999999,
+  "missing": 0
+ },
+ "cand": {
+  "n": 10,
+  "measured": 10,
+  "within": 0,
+  "worst_ms": 4734.682041002088,
+  "p99_ms": 4707.006242340722,
+  "median_ms": 3979.791582998587,
+  "spread_ms": 1576.6328320023604,
+  "wilson_low": 0.0,
+  "wilson_high": 0.2775327998628892,
+  "missing": 0
+ },
+ "guilty": [
+  {
+   "change": "added (line 12): on -p 40 migrate -s 8 &",
+   "summary": {
+    "n": 3,
+    "measured": 3,
+    "within": 0,
+    "worst_ms": 4397.673375002341,
+    "p99_ms": 4397.3640725025325,
+    "median_ms": 4382.2082500118995,
+    "spread_ms": 513.5177079937421,
+    "wilson_low": 5.551115123125783e-17,
+    "wilson_high": 0.5614970317550454,
+    "missing": 0
+   }
+  }
+ ],
+ "cleared": []
+}

@@ -1,0 +1,13 @@
+
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+BE chain-start
+slog2_api: cannot connect to slogger2 server...errno=No such file or directory
+BE camera-ready 268172441
+BE migrate start 289475265 threads 2
+BE migrate end 8291621270
+BE reverse 8297190066
+BE rearview-armed 8310403565
+BE frame 8340521730 6

@@ -1,0 +1,49 @@
+{
+ "passed": false,
+ "reasons": [
+  "10 of 10 boots over the 2.0 s budget (worst 6.74 s)",
+  "worst case regressed from 36 ms to 6735 ms (tolerance 100 ms)"
+ ],
+ "base": {
+  "n": 10,
+  "measured": 10,
+  "within": 10,
+  "worst_ms": 36.34950000559911,
+  "p99_ms": 35.43830256530782,
+  "median_ms": 22.279374999925494,
+  "spread_ms": 18.477208010153845,
+  "wilson_low": 0.7224672001371107,
+  "wilson_high": 0.9999999999999999,
+  "missing": 0
+ },
+ "cand": {
+  "n": 10,
+  "measured": 10,
+  "within": 0,
+  "worst_ms": 6735.180416988442,
+  "p99_ms": 6723.318776989618,
+  "median_ms": 6212.94543750264,
+  "spread_ms": 1342.4620009755017,
+  "wilson_low": 0.0,
+  "wilson_high": 0.2775327998628892,
+  "missing": 0
+ },
+ "guilty": [
+  {
+   "change": "added (line 10): waitfor /dev/hd0 10",
+   "summary": {
+    "n": 3,
+    "measured": 3,
+    "within": 0,
+    "worst_ms": 6425.096665989258,
+    "p99_ms": 6424.423026829609,
+    "median_ms": 6391.414708006778,
+    "spread_ms": 491.24904099153355,
+    "wilson_low": 5.551115123125783e-17,
+    "wilson_high": 0.5614970317550454,
+    "missing": 0
+   }
+  }
+ ],
+ "cleared": []
+}

@@ -1,0 +1,25 @@
+boot    0: reverse at 4.71 s, image 20 ms
+boot    1: reverse at 4.15 s, image 23 ms
+boot    2: reverse at 4.17 s, image 20 ms
+boot    3: reverse at 4.77 s, image 21 ms
+boot    4: reverse at 5.18 s, image 26 ms
+boot    5: reverse at 5.22 s, image 26 ms
+boot    6: reverse at 4.09 s, image 36 ms
+boot    7: reverse at 4.99 s, image 21 ms
+boot    8: reverse at 5.34 s, image 18 ms
+boot    9: reverse at 4.23 s, image 25 ms
+boot    0: reverse at 4.71 s, image 6437 ms
+boot    1: reverse at 4.15 s, image 6603 ms
+boot    2: reverse at 4.17 s, image 6592 ms
+boot    3: reverse at 4.77 s, image 5989 ms
+boot    4: reverse at 5.18 s, image 5654 ms
+boot    5: reverse at 5.22 s, image 5588 ms
+boot    6: reverse at 4.09 s, image 6735 ms
+boot    7: reverse at 4.99 s, image 5722 ms
+boot    8: reverse at 5.34 s, image 5393 ms
+boot    9: reverse at 4.23 s, image 6587 ms
+boot    0: reverse at 4.71 s, image 5934 ms
+boot    1: reverse at 4.15 s, image 6425 ms
+boot    2: reverse at 4.17 s, image 6391 ms
+BLOCKED: 10 of 10 boots over the 2.0 s budget (worst 6.74 s); worst case regressed from 36 ms to 6735 ms (tolerance 100 ms)
+  caused by added (line 10): waitfor /dev/hd0 10

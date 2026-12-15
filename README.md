@@ -6,14 +6,22 @@ Backing Event boots a QNX 8.0 head-unit image over and over, selects reverse the
 
 It needs QNX because the thing it checks is a time. US rule FMVSS 111 wants the rear image on screen within 2.0 seconds of the driver selecting reverse. A QNX boot image can start the camera path from its own start-up script before the disks mount, and QNX message passing runs the gear service at the priority of the display waiting on it.
 
-**Where it stands.** Evidence, stated plainly: no real users yet; it was built for this hackathon. Instead: our own test boots of the QNX 8.0 image in QEMU (x86_64, software emulation), on seeded changes we wrote, modelled on the recalls below. Each one reruns from the repo with one command.
+**What it found on QNX 8.0 (in QEMU):**
 
-- Claim: the camera-first image shows the rear image within 2.0 s of reverse. Evidence type: our own test boots in QEMU, not real users. Result: 200 of 200 cold boots within 2.0 s (95% Wilson interval 98.1% to 100%): median 21 ms, worst 36 ms from reverse to the first frame posted, timed on the host. Rerun: `evidence/run_seeded.sh`.
-- Claim: the gate blocks a change that makes the rear camera late, and names the line. Evidence type: our own test boots in QEMU, not real users. Result: 3 of 3 seeded regressions blocked, each with its line named (95% Wilson interval 43.9% to 100%). The worst: `waitfor /dev/hd0 10` ahead of the camera took the worst case from 25 ms to 6.27 s, with 10 of 10 boots over 2.0 s. Rerun: `evidence/run_seeded.sh`.
-- Claim: clean changes pass. Result: 2 of 3 passed (95% Wilson interval 20.8% to 93.9%). The third, an 8-second migration at priority 5 started after the camera, was blocked: the worst case rose from 29 ms to 136 ms on the host clock, over the 100 ms tolerance (21 ms to 56 ms on the guest's own clock). Rerun: `evidence/run_seeded.sh`.
-- The camera chain is armed 0.6 s after power-on, before the system disks mount.
+- The camera-first image showed the rear image within 2.0 s of reverse in 200 of 200 cold boots, median 22 ms.
+- One added line, `waitfor /dev/hd0 10` (the camera waits for the disk), took the worst case to 6.74 s. The gate blocked it and named that line.
+- The same camera chain started last, where an app goes in the stock image, missed 2.0 s in 10 of 10 boots.
 
-Limits: n is small (3 and 3, 10 boots per side), the changes are ours, and QEMU is not a car (see "What doesn't work yet"). A first run on a heavily loaded host is reported in [evidence/EVAL_PLAN.md](evidence/EVAL_PLAN.md) with what changed after it.
+### Evidence
+
+Evidence, stated plainly: no real users yet; it was built for this hackathon. Instead: our own test boots of the QNX 8.0 image in QEMU (x86_64, software emulation), on seeded changes we wrote, modelled on the recalls below. Each one reruns from the repo with one command, and the results, report pages and console logs are in [evidence/results](evidence/results).
+
+- Claim: the camera-first image shows the rear image within 2.0 s of reverse. Evidence type: our own test boots in QEMU, not real users. Result: 200 of 200 cold boots within 2.0 s (95% Wilson interval 98.1% to 100%); median 22 ms, p99 132 ms, worst 600 ms, timed on the host from reverse to the first frame posted. Rerun: `evidence/run_seeded.sh`.
+- Claim: the gate blocks a change that makes the rear camera late, and names the line. Evidence type: our own test boots in QEMU, not real users. Result: 3 of 3 seeded regressions blocked, each with its line named (95% Wilson interval 43.9% to 100%): an 8-second migration at priority 40 (above the camera chain) started before or after the display, and the camera waiting for the disk. Rerun: `evidence/run_seeded.sh`.
+- Claim: clean changes pass. Result: 3 of 3 passed (95% Wilson interval 43.9% to 100%), including the same 8-second migration at priority 5, below the camera chain. In an earlier run that one was blocked (29 ms to 136 ms, over the 100 ms tolerance), so under emulation it sits close to the line. Rerun: `evidence/run_seeded.sh`.
+- Baseline (b), the out-of-the-box order: the chain started from the stock image's post-start script, 10 boots on a busy host. 0 of 10 showed an image within the 40 s each boot is given. Rerun: `evidence/run_baseline.sh`.
+
+Limits: zero real users; n is 3 and 3 for the seeded changes (10 boots per side), 200 for the budget run and 10 for the baseline; the changes are ours; QEMU is not a car, and its tail moves with the load on the machine running it (an earlier 200-boot run had a worst case of 36 ms). A first run on an overloaded host, and every change after it, is in [evidence/EVAL_PLAN.md](evidence/EVAL_PLAN.md).
 
 ## Try it in 30 seconds
 

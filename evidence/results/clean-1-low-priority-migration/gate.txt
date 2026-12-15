@@ -1,0 +1,21 @@
+boot    0: reverse at 4.71 s, image 25 ms
+boot    1: reverse at 4.15 s, image 18 ms
+boot    2: reverse at 4.17 s, image 15 ms
+boot    3: reverse at 4.77 s, image 27 ms
+boot    4: reverse at 5.18 s, image 21 ms
+boot    5: reverse at 5.22 s, image 18 ms
+boot    6: reverse at 4.09 s, image 26 ms
+boot    7: reverse at 4.99 s, image 62 ms
+boot    8: reverse at 5.34 s, image 29 ms
+boot    9: reverse at 4.23 s, image 21 ms
+boot    0: reverse at 4.71 s, image 27 ms
+boot    1: reverse at 4.15 s, image 19 ms
+boot    2: reverse at 4.17 s, image 38 ms
+boot    3: reverse at 4.77 s, image 21 ms
+boot    4: reverse at 5.18 s, image 15 ms
+boot    5: reverse at 5.22 s, image 19 ms
+boot    6: reverse at 4.09 s, image 62 ms
+boot    7: reverse at 4.99 s, image 37 ms
+boot    8: reverse at 5.34 s, image 22 ms
+boot    9: reverse at 4.23 s, image 22 ms
+PASS: on time
