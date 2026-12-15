@@ -178,6 +178,12 @@ class HostClock(unittest.TestCase):
         self.assertIsNotNone(b.host_frame_ms)
         self.assertGreaterEqual(b.reverse_to_image_ms, 900)
 
+    def test_reverse_is_held_like_a_gear_selector(self):
+        # A selector stays in reverse; a driver that starts after the first signal still sees it.
+        b = self.boot(BASE.replace("  nav &\n", "  nav &\n  deaf-gear 1.0 &\n"))
+        self.assertIsNotNone(b.frame_ns)
+        self.assertGreaterEqual(b.reverse_to_image_ms, 600)
+
     def test_prompt_target_is_fast_on_host_clock(self):
         b = self.boot(BASE)
         self.assertLess(b.reverse_to_image_ms, 500)

@@ -29,6 +29,13 @@ for l in lines:
     p = l.split()
     if len(p) >= 2 and p[0] == "late-gear":
         late_gear_s = float(p[1])
+# "deaf-gear <s>": the gear line's driver is not running until <s> s after power-on, and bytes
+# that arrive before then are lost (a serial driver started late resets its receive FIFO).
+deaf_gear_s = 0.0
+for l in lines:
+    p = l.split()
+    if len(p) >= 2 and p[0] == "deaf-gear":
+        deaf_gear_s = float(p[1])
 
 t0 = time.monotonic_ns()
 now = lambda: time.monotonic_ns() - t0
@@ -45,7 +52,12 @@ while True:
     if ready_at is None and t >= camera_ready_s * 1e9:
         ready_at = t
         print(f"BE camera-ready {t}", flush=True)
-    if reverse_at is None and t >= late_gear_s * 1e9:
+    if t < deaf_gear_s * 1e9:
+        try:
+            conn.recv(64)
+        except BlockingIOError:
+            pass
+    elif reverse_at is None and t >= late_gear_s * 1e9:
         try:
             if conn.recv(1) == b"R":
                 reverse_at = t
