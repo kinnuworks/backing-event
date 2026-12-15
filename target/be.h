@@ -1,6 +1,6 @@
 /* Shared definitions for the Backing Event target programs (QNX 8.0). */
-#ifndef BE_H
-#define BE_H
+#ifndef BACKING_EVENT_H
+#define BACKING_EVENT_H
 
 #include <stdint.h>
 #include <stdio.h>
