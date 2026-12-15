@@ -184,5 +184,34 @@ class HostClock(unittest.TestCase):
         self.assertEqual(b.clock, "host")
 
 
+class QuietHost(unittest.TestCase):
+    """Software emulation slows down when the host is busy, so each boot waits for the host's
+    1-minute load to drop under the target's limit and records the load it started at."""
+
+    def test_boot_waits_for_quiet_host_and_records_load(self):
+        loads = iter([30.0, 30.0, 2.5])
+        waits = []
+        target = dict(runner.load_target("host/targets/selftest.json"), quiet_load=8.0)
+        d = tempfile.mkdtemp(prefix="be-test-")
+        img = os.path.join(d, "image.build")
+        with open(img, "w") as f:
+            f.write(BASE)
+        boots = runner.run(target, img, 1, load=lambda: next(loads), sleep=waits.append)
+        self.assertEqual(len(waits), 2)
+        self.assertEqual(boots[0].host_load, 2.5)
+
+    def test_busy_host_is_recorded_after_the_wait_limit(self):
+        target = dict(runner.load_target("host/targets/selftest.json"), quiet_load=8.0, quiet_wait_s=30)
+        d = tempfile.mkdtemp(prefix="be-test-")
+        img = os.path.join(d, "image.build")
+        with open(img, "w") as f:
+            f.write(BASE)
+        waits = []
+        boots = runner.run(target, img, 1, load=lambda: 40.0, sleep=waits.append)
+        self.assertEqual(sum(waits), 30)
+        self.assertEqual(boots[0].host_load, 40.0)
+        self.assertIn("host_load", boots[0].to_json())
+
+
 if __name__ == "__main__":
     unittest.main()
