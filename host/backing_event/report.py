@@ -214,7 +214,9 @@ def render(verdict: Verdict, cand: list[Boot], base: list[Boot] | None, meta: di
            budget_ms: float = BUDGET_MS) -> str:
     ok = verdict.passed
     state = "pass" if ok else "blocked"
-    head = "Passes: the rear camera stays on time" if ok else "Blocked: this change makes the rear camera late"
+    head = ("Passes: the rear camera stays on time" if ok else
+            "Blocked: no boots were measured, so nothing can pass" if not cand else
+            "Blocked: this change makes the rear camera late")
     series = []
     if base:
         series.append(("main", base, "d-main"))
