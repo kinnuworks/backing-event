@@ -58,7 +58,7 @@ main.wrap,.be-foot .wrap{border-left:1px solid var(--rule);border-right:1px soli
 .be-status{display:inline-flex;align-items:center;gap:8px;font:400 14px/1 var(--font-mono);color:var(--scope-ink);
  border:1px solid var(--scope-line);border-radius:6px;padding:8px 12px}
 .be-status::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
-.verdict{margin:28px 0 20px;font:350 50px/1.05 var(--font-display);letter-spacing:-.05em;color:#fff;max-width:20ch}
+.verdict{margin:28px 0 20px;font:350 42px/1.08 var(--font-display);letter-spacing:-.05em;color:#fff;max-width:20ch}
 .reasons{margin:0;padding:0;list-style:none;font-size:20px;line-height:1.45;color:var(--scope-ink)}
 .reasons li{padding:2px 0}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);margin:40px 0 0;border:1px solid var(--scope-line)}
@@ -68,7 +68,7 @@ main.wrap,.be-foot .wrap{border-left:1px solid var(--rule);border-right:1px soli
 .stat span{font-size:14px;color:var(--scope-muted)}
 .stat.is-late b{color:var(--late)}
 .be-sec{margin:8px 0;padding:48px 64px;background:var(--panel);border-radius:var(--radius)}
-.be-sec h2{margin:0 0 24px;font:450 33px/1.21 var(--font-body);letter-spacing:-.02em;color:var(--ink)}
+.be-sec h2{margin:0 0 24px;font:450 42px/1.15 var(--font-body);letter-spacing:-.02em;color:var(--ink)}
 .cause{list-style:none;margin:0;padding:0;display:grid;gap:10px}
 .cause li{background:var(--card);border-radius:8px;padding:16px 20px}
 .cause code{font:16px/1.5 var(--font-mono);color:var(--ink);white-space:pre-wrap;word-break:break-word}
@@ -76,7 +76,7 @@ main.wrap,.be-foot .wrap{border-left:1px solid var(--rule);border-right:1px soli
 .cause span{display:block;margin-top:6px;font-size:15px;color:var(--body)}
 #boots.be-sec{background:var(--scope);position:relative;color:var(--scope-ink)}
 #boots.be-sec::before{content:"";position:absolute;inset:16px;border:1px solid var(--scope-line);pointer-events:none}
-#boots h2{color:#fff;font:350 33px/1.2 var(--font-display);letter-spacing:-.04em}
+#boots h2{color:#fff;font:350 42px/1.1 var(--font-display);letter-spacing:-.05em}
 .legend{display:flex;flex-wrap:wrap;gap:20px;margin:0 0 12px;font-size:15px;color:var(--scope-ink)}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
 .legend .k-main i{background:var(--main-dot)}
