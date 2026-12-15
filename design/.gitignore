@@ -1,0 +1,8 @@
+refs/
+preview/
+directions/*
+!directions/sheet-a.png
+!directions/sheet-b.png
+!directions/sheet-c.png
+shots/*
+!shots/after-*.png
