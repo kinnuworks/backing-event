@@ -1,6 +1,6 @@
 {
  "about": "QNX SDP 8.0, x86_64 image from target/image/mkimage.sh (camera-first), booted on QEMU with software emulation (TCG). Gear line = second UART (/dev/ser2) as a Unix socket. -snapshot keeps every boot cold and identical. Each boot waits for the host's 1-minute load to fall under quiet_load (10-core Mac), since emulation slows down on a busy host.",
- "build": "orb run -m qnx bash -c \"source ~/qnx800/qnxsdp-env.sh >/dev/null && /Users/kinnu/projects/qnx/target/image/mkimage.sh camera-first x86_64 {out}.work {buildfile} >/dev/null && rm -rf {out} && cp -r {out}.work/out {out}\"",
+ "build": "orb run -m qnx bash -c \"source ~/qnx800/qnxsdp-env.sh >/dev/null && {root}/target/image/mkimage.sh camera-first x86_64 {out}.work {buildfile} >/dev/null && rm -rf {out} && cp -r {out}.work/out {out}\"",
  "qemu": [
   "qemu-system-x86_64",
   "-smp",

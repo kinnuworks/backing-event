@@ -1,0 +1,29 @@
+# Example: Backing Event as a required check on pull requests that touch the boot image.
+# Copy to .github/workflows/ in your head-unit repository. It needs a self-hosted runner
+# labelled "qnx" with QNX SDP 8.0 and qemu-system-x86_64 installed (see README, "Build and run
+# with QNX"); GitHub's hosted runners have neither. The job fails, and so blocks the merge,
+# when the change makes the rear camera late; the report page is attached to the run.
+name: rear-camera timing gate
+on:
+  pull_request:
+    paths: ["target/**", "host/targets/**"]
+jobs:
+  backing-event:
+    runs-on: [self-hosted, qnx]
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Build the QNX programs
+        run: source ~/qnx800/qnxsdp-env.sh && make -C target ARCH=x86_64
+      - name: Gate this change against main
+        run: |
+          git show origin/${{ github.base_ref }}:target/image/common/be_chain.sh > "$RUNNER_TEMP/main_chain.sh"
+          PYTHONPATH=host python3 -m backing_event.cli gate --target host/targets/qnx-x86_64.json \
+            --base "$RUNNER_TEMP/main_chain.sh" --cand target/image/common/be_chain.sh \
+            -n 20 --attr-n 3 --out gate | tee gate.txt
+      - name: Summary
+        if: always()
+        run: { echo '```'; tail -n 3 gate.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: backing-event-report, path: gate/report.html }

@@ -29,6 +29,7 @@ from .results import Boot, parse_serial
 SEED_BASE = 20261215
 
 
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # the repo
 HOLD_PERIOD_S = 0.02  # reverse repeats every 20 ms while held
 
 
@@ -179,7 +180,8 @@ def run(target: dict, image: str, n: int, start: int = 0, log_dir: str | None = 
 def build_image(target: dict, buildfile: str, out_image: str) -> None:
     """Builds an IFS from a build file with the target's build command (mkifs in the QNX host)."""
     cmd = target["build"].format(buildfile=shlex.quote(os.path.abspath(buildfile)),
-                                 out=shlex.quote(os.path.abspath(out_image)))
+                                 out=shlex.quote(os.path.abspath(out_image)),
+                                 root=shlex.quote(ROOT))
     r = subprocess.run(cmd, shell=True, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"image build failed ({r.returncode}):\n{r.stdout[-2000:]}\n{r.stderr[-2000:]}")
