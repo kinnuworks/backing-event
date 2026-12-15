@@ -23,6 +23,7 @@ import tempfile
 import threading
 import time
 
+from . import results
 from .results import Boot, parse_serial
 
 SEED_BASE = 20261215
@@ -135,9 +136,8 @@ def boot_once(target: dict, image: str, index: int, timeout_s: float = 60.0,
 
 def _frame_after_reverse(text: str) -> bool:
     rev = None
-    for line in text.splitlines():
-        p = line.strip().split()
-        if len(p) >= 3 and p[0] == "BE":
+    for p in results.be_lines(text):
+        if len(p) >= 3:
             if p[1] == "reverse" and rev is None:
                 rev = int(p[2]) if p[2].isdigit() else None
             elif p[1] == "frame" and rev is not None and p[2].isdigit() and int(p[2]) >= rev:

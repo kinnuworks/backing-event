@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 from dataclasses import asdict, dataclass, field
 
 BUDGET_MS = 2000.0  # FMVSS 111 S5.5.3 / S6.2.3
@@ -68,14 +69,25 @@ class Boot:
         return d
 
 
+_CONTROL = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+_BE = re.compile(r"(?<![A-Za-z])BE [a-z].*$")
+
+
+def be_lines(text: str):
+    """Yields each timing line as its fields ("BE", kind, ...). The serial console can put a
+    flow-control byte (XON, 0x11) in front of a line, or glue a line to other output with no
+    newline between them, so a line is found by its "BE <kind>" start wherever it sits."""
+    for raw in text.splitlines():
+        m = _BE.search(_CONTROL.sub("", raw))
+        if m:
+            yield m.group(0).split()
+
+
 def parse_serial(text: str, index: int, seed: int, reverse_after_power_s: float) -> Boot:
     """Reads one boot's console text. Unknown lines are ignored; malformed BE lines are faults."""
     boot = Boot(index=index, seed=seed, reverse_after_power_s=reverse_after_power_s)
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line.startswith("BE "):
-            continue
-        parts = line.split()
+    for parts in be_lines(text):
+        line = " ".join(parts)
         try:
             kind = parts[1]
             if kind == "camera-ready":
