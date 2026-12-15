@@ -3,7 +3,8 @@
 1. The target programs build with the QNX SDP 8.0 compiler (qcc, x86_64, -Werror).
 2. The camera-first image is rebuilt when any target source is newer than it.
 3. One cold boot in QEMU with the seeded reverse instant shows the first frame after reverse
-   within the FMVSS 111 2.0 s budget, timed on the host clock.
+   within the FMVSS 111 2.0 s budget, timed on the host clock, after the same quiet-host wait
+   as the evidence runs (at most 3 minutes here).
 Fails loudly if the QNX VM or SDP is missing.
 """
 import glob
@@ -37,10 +38,12 @@ def main():
     t = runner.load_target(TARGET)
     if not os.path.exists(stamp) or os.path.getmtime(stamp) < newest:
         runner.build_image(t, CHAIN, IMAGE)
-    b = runner.boot_once(t, IMAGE, 0, timeout_s=t.get("timeout_s", 40))
+    # Same quiet-host wait as the evidence runs (emulation slows with host load), capped for a check.
+    t["quiet_wait_s"] = min(t.get("quiet_wait_s", 600), 180)
+    b = runner.run(t, IMAGE, 1)[0]
     v = b.reverse_to_image_ms
     if v is None or not b.within_budget or b.faults:
-        sys.exit(f"qnx_smoke: FAILED: reverse-to-image {v}, faults {b.faults}")
+        sys.exit(f"qnx_smoke: FAILED: reverse-to-image {v}, faults {b.faults}, host load {b.host_load}")
     print(f"qnx_smoke: QNX 8.0 camera-first image: reverse at {b.reverse_after_power_s:.2f} s, "
           f"first frame {v:.0f} ms later (host clock; target clock {b.target_reverse_to_image_ms:.0f} ms)")
 

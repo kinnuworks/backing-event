@@ -82,6 +82,13 @@ def cmd_report(a) -> int:
     return 0
 
 
+def _boots(text: str) -> int:
+    n = int(text)
+    if n < 1:
+        raise argparse.ArgumentTypeError("needs at least 1 boot; with none there is no evidence")
+    return n
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="backing-event", description=__doc__,
                                 formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -89,7 +96,7 @@ def main(argv=None) -> int:
     r = sub.add_parser("run", help="boot one image n times")
     r.add_argument("--target", required=True)
     r.add_argument("--image", required=True)
-    r.add_argument("-n", type=int, default=20)
+    r.add_argument("-n", type=_boots, default=20)
     r.add_argument("--start", type=int, default=0)
     r.add_argument("--logs")
     r.add_argument("--out", required=True)
@@ -98,8 +105,8 @@ def main(argv=None) -> int:
     g.add_argument("--target", required=True)
     g.add_argument("--base", required=True)
     g.add_argument("--cand", required=True)
-    g.add_argument("-n", type=int, default=20)
-    g.add_argument("--attr-n", type=int, default=5)
+    g.add_argument("-n", type=_boots, default=20)
+    g.add_argument("--attr-n", type=_boots, default=5)
     g.add_argument("--tolerance", type=float, default=100.0)
     g.add_argument("--out", required=True)
     g.set_defaults(fn=cmd_gate)

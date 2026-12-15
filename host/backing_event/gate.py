@@ -38,6 +38,8 @@ def judge(cand: list[Boot], base: list[Boot] | None = None, budget_ms: float = B
     cs = summarise(cand, budget_ms)
     bs = summarise(base, budget_ms) if base else None
     reasons = []
+    if not cand:
+        reasons.append("no boots: nothing was measured, so nothing can pass")
     if cs.missing:
         reasons.append(f"{cs.missing} of {cs.n} boots showed no image after reverse")
     if cs.measured and cs.within < cs.measured:
