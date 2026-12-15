@@ -1,4 +1,6 @@
 """Tests for the host harness. Run from the repo root: python3 -m unittest discover -s host/tests -t host"""
+import contextlib
+import io
 import os
 import sys
 import tempfile
@@ -112,6 +114,19 @@ class Gate(unittest.TestCase):
 
     def test_same_timing_passes(self):
         self.assertTrue(gate.judge(self.mk([300] * 5), self.mk([300] * 5)).passed)
+
+    def test_no_boots_never_passes(self):
+        v = gate.judge([], [])
+        self.assertFalse(v.passed)
+        self.assertIn("no boots", " ".join(v.reasons))
+
+    def test_cli_refuses_zero_boots(self):
+        for argv in (["gate", "--target", "host/targets/selftest.json", "--base", "x", "--cand", "y",
+                      "-n", "0", "--out", "z"],
+                     ["run", "--target", "host/targets/selftest.json", "--image", "nope", "-n", "0", "--out", "z"]):
+            with self.assertRaises(SystemExit) as e, contextlib.redirect_stderr(io.StringIO()):
+                cli.main(argv)
+            self.assertNotEqual(e.exception.code, 0)
 
     def test_report_states_verdict(self):
         v = gate.judge(self.mk([300, 2500]))
