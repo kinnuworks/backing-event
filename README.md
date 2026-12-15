@@ -13,6 +13,8 @@ It needs QNX because the thing it checks is a time: US rule FMVSS 111 wants the 
 - *The boot image starts the camera first.* The camera chain runs from the QNX boot image's own start-up script, before the disks mount. Across the 200 boots it was ready a median 0.29 s after boot on the QNX monotonic clock (worst 1.12 s). Started last, where an app goes in the stock image, the same programs showed no image within 40 s in 10 of 10 boots.
 - *Priority decides who waits.* QNX schedules strictly by priority. The same 8-second migration job passes at priority 5, below the camera chain, and is blocked at priority 40, above it, where the camera went from 23 ms to 4.73 s. `rearview` waits on `gear` through QNX message passing, so `gear` runs at its client's priority. Because the outcome follows from the priorities, the gate can name the line that broke it.
 
+Both comparisons are QNX against QNX: the same programs with and without these features. We have not run the camera chain on another operating system, so we make no measured claim about one.
+
 **What it found on QNX 8.0 (in QEMU):**
 
 - The camera-first image showed the rear image within 2.0 s of reverse in 200 of 200 cold boots, median 22 ms.
