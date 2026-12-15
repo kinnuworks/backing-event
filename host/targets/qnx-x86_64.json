@@ -1,0 +1,8 @@
+{
+  "about": "QNX SDP 8.0, x86_64 image from target/image/mkimage.sh (camera-first), booted on QEMU with software emulation (TCG). Gear line = second UART (/dev/ser2) as a Unix socket. -snapshot keeps every boot cold and identical.",
+  "build": "orb run -m qnx bash -c \"source ~/qnx800/qnxsdp-env.sh >/dev/null && /Users/kinnu/projects/qnx/target/image/mkimage.sh camera-first x86_64 {out}.work {buildfile} >/dev/null && rm -rf {out} && cp -r {out}.work/out {out}\"",
+  "qemu": ["qemu-system-x86_64", "-smp", "2", "-m", "1G", "-cpu", "max", "-snapshot",
+           "-drive", "file={image}/disk-qemu.vmdk,if=ide,id=drv0", "-kernel", "{image}/ifs.bin",
+           "-display", "none", "-serial", "stdio", "-serial", "unix:{gear},server=on,wait=off", "-nic", "none"],
+  "timeout_s": 40
+}

@@ -1,0 +1,16 @@
+# Backing Event: the rear-camera chain and Screen go into the boot image (IFS), so they can run
+# before the system and data partitions are mounted. __BE_BIN__ is the folder with the
+# qcc-built gear, rearcam and rearview for this architecture (target/build/<arch>).
+[perms=0755] gear=__BE_BIN__/gear
+[perms=0755] rearcam=__BE_BIN__/rearcam
+[perms=0755] rearview=__BE_BIN__/rearview
+graphics.conf=__BE_IMAGE__/common/graphics.conf
+sbin/screen
+lib/dll/screen-stdbuf.so
+lib/dll/screen-sw.so
+usr/lib/libscreen.so.1
+usr/lib/libWFD.so.1
+lib/libscrmem.so.1
+lib/libmemobj.so.1
+usr/lib/libswblit.so
+[perms=0755] migrate=__BE_BIN__/migrate

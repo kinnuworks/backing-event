@@ -5,7 +5,7 @@ CC = qcc -Vgcc_nto$(ARCH)
 CFLAGS = -O2 -Wall -Wextra -std=gnu11
 OUT = build/$(ARCH)
 
-all: $(OUT)/gear $(OUT)/rearcam $(OUT)/rearview
+all: $(OUT)/gear $(OUT)/rearcam $(OUT)/rearview $(OUT)/migrate
 
 $(OUT)/%: %.c be.h
 	mkdir -p $(OUT)

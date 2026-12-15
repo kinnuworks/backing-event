@@ -53,4 +53,6 @@ Then one card per claim:
 Then a short limits paragraph, in numbers: zero real users, the interval, the data's years, and the next real test, with the metric and threshold that would change the conclusion.
 
 ## Changes after the first run
-<None yet. Each change: the date, what changed, and why.>
+- 2026-12-15, before any evaluation run (only a 5-boot smoke run existed): reverse-to-image is timed on the host clock, from the moment the harness sends reverse on the gear line to the moment the first frame line after reverse reaches the host, instead of on the guest's clock. Why: FMVSS 111 counts from the start of the backing event, so a target that is still booting or notices reverse late must be charged; the guest clock alone would hide that. The guest's own stamps are still recorded next to every host number.
+- 2026-12-15, before any evaluation run: the frozen-stream pattern is not in the seeded set; the gate measures the first frame after reverse, not whether later frames keep changing. It is listed under what doesn't work yet.
+- 2026-12-15: no public rear-camera clip is used yet; the camera publishes a labelled test pattern (target/rearcam.c), so no clip hash applies.

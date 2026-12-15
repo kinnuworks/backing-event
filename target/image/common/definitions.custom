@@ -1,0 +1,6 @@
+/* Backing Event: the stock serial driver keeps only the console port (ser1). The gear line,
+   the second UART, is started by the camera chain itself so it exists before reverse. */
+#if defined(OPT_ARCH_x86_64)
+#undef __DEVC_OPTS__
+#define __DEVC_OPTS__ 3f8,4
+#endif
