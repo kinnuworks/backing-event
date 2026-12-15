@@ -37,6 +37,7 @@ class Boot:
     timed_out: bool = False
     host_reverse_ms: float | None = None  # host clock, ms after power-on: 'R' sent on the gear line
     host_frame_ms: float | None = None    # host clock, ms after power-on: the BE frame line arrived
+    host_load: float | None = None        # host's 1-minute load average when the boot started
 
     @property
     def clock(self) -> str:

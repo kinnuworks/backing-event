@@ -146,10 +146,24 @@ def _frame_after_reverse(text: str) -> bool:
 
 
 def run(target: dict, image: str, n: int, start: int = 0, log_dir: str | None = None,
-        progress=None) -> list[Boot]:
+        progress=None, load=None, sleep=None) -> list[Boot]:
+    """Boots the image n times. Software emulation runs slower on a busy host, so when the
+    target sets quiet_load, each boot first waits (up to quiet_wait_s) for the host's 1-minute
+    load average to drop under it. Every boot records the load it started at."""
+    load = load or (lambda: os.getloadavg()[0])
+    sleep = sleep or time.sleep
+    quiet = target.get("quiet_load")
+    max_wait = target.get("quiet_wait_s", 600)
     boots = []
     for i in range(start, start + n):
+        host_load = load()
+        waited = 0
+        while quiet is not None and host_load >= quiet and waited < max_wait:
+            sleep(10)
+            waited += 10
+            host_load = load()
         b = boot_once(target, image, i, timeout_s=target.get("timeout_s", 60), log_dir=log_dir)
+        b.host_load = round(host_load, 2)
         boots.append(b)
         if progress:
             progress(b)
