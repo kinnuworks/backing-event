@@ -2,10 +2,10 @@
 
     python3 design/preview.py            # writes design/preview/{blocked,pass,blocked-flaky}.html and index.html
 
-States, all real gate results from QNX 8.0 boots in QEMU saved under out/evidence-run2 (BE_EV picks another run):
-  blocked        reg-1: a change the gate blocked and attributed to one build-file line
-  pass           clean-3: a change that passed
-  blocked-flaky  clean-1: a change blocked with no single line to blame
+States, all real gate results from QNX 8.0 boots in QEMU saved under evidence/results, run 3 (BE_EV picks another run):
+  blocked        reg-2: the camera waits for the disk; blocked, the line named
+  pass           clean-1: the same migration at a priority below the camera; passed
+  blocked-flaky  reg-1: a second blocked change (run 3 has no flaky block, so this state reuses reg-1)
 index.html opens the blocked state; ?state=pass|blocked-flaky|result switches.
 """
 from __future__ import annotations
@@ -20,7 +20,7 @@ from backing_event import report, results  # noqa: E402
 from backing_event.gate import Verdict  # noqa: E402
 from backing_event.results import Summary  # noqa: E402
 
-EV = os.environ.get("BE_EV", os.path.join(ROOT, "out", "evidence-run2"))
+EV = os.environ.get("BE_EV", os.path.join(ROOT, "evidence", "results"))
 OUT = os.path.join(ROOT, "design", "preview")
 # index.html only: ?state=pass|blocked-flaky|result opens that page, for the screenshot checks.
 SCRIPT = """<script>(function(){var s=new URLSearchParams(location.search).get('state');
@@ -54,9 +54,9 @@ def _write(name, page):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    cases = {"blocked": os.environ.get("BE_BLOCKED", "reg-1-migration-before-camera"),
-             "pass": os.environ.get("BE_PASS", "clean-3-short-task-after-camera"),
-             "blocked-flaky": os.environ.get("BE_FLAKY", "clean-1-low-priority-migration")}
+    cases = {"blocked": os.environ.get("BE_BLOCKED", "reg-2-camera-waits-for-storage"),
+             "pass": os.environ.get("BE_PASS", "clean-1-low-priority-migration"),
+             "blocked-flaky": os.environ.get("BE_FLAKY", "reg-1-migration-before-camera")}
     for state, name in cases.items():
         v, cand, base, meta = _case(name)
         page = report.render(v, cand, base, meta)
@@ -65,7 +65,7 @@ def main():
             _write("index.html", page)
         if state == "pass":
             _write("result.html", page)
-    # every saved run-2 case, under its own name
+    # every saved case, under its own name
     for name in sorted(os.listdir(EV)):
         if os.path.exists(os.path.join(EV, name, "verdict.json")):
             v, cand, base, meta = _case(name)

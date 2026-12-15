@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import base64
 import html
+import math
 import os
 
 from .gate import Verdict
@@ -84,6 +85,7 @@ main.wrap,.be-foot .wrap{border-left:1px solid var(--rule);border-right:1px soli
 .legend .k-budget i{width:20px;height:0;border-radius:0;border-top:2px dashed var(--budget);vertical-align:4px}
 svg.plot{display:block;width:100%;height:auto}
 .plot .grid{stroke:var(--scope-grid);stroke-width:1}
+.plot .grid.minor{stroke-dasharray:2 4}
 .plot .tick,.plot .axis{fill:var(--scope-ink);font:14px var(--font-mono)}
 .plot .budget{stroke:var(--budget);stroke-width:1.5;stroke-dasharray:6 4}
 .plot .budget-label{fill:var(--budget);font:400 14px var(--font-mono)}
@@ -108,45 +110,60 @@ td{font:15px/1.5 var(--font-mono);color:var(--ink)}
  .stats{grid-template-columns:1fr}.stat{border-right:0;border-bottom:1px solid var(--scope-line)}.stat:last-child{border-bottom:0}
  .stat b{font-size:34px}.be-sec h2,#boots h2{font-size:26px}.be-foot .wrap{padding:24px 28px 40px}
  .plot-scroll{overflow-x:auto;margin:0 -12px;padding:0 12px}svg.plot{min-width:640px}
- .numbers table:not(.meta) td,.numbers thead th{white-space:nowrap}}
+ .numbers table:not(.meta) td,.numbers table:not(.meta) th{white-space:nowrap}}
 """
 
 
-def _plot(series: list[tuple[str, list[Boot], str]], budget_ms: float, w: int = 960, h: int = 340) -> str:
-    vals = [b.reverse_to_image_ms for _, boots, _ in series for b in boots if b.reverse_to_image_ms is not None]
-    top = max([budget_ms * 1.25] + [v * 1.1 for v in vals])
-    pad_l, pad_r, pad_t, pad_b = 64, 12, 14, 34
+def _tick_label(t: float) -> str:
+    return f"{t:g} ms" if t < 1000 else f"{t / 1000:g} s"
+
+
+def _plot(series: list[tuple[str, list[Boot], str]], budget_ms: float, w: int = 960, h: int = 400) -> str:
+    """Log time axis, so main's tens of milliseconds and a late change's seconds both read on one plot."""
+    vals = [b.reverse_to_image_ms for _, boots, _ in series for b in boots
+            if b.reverse_to_image_ms is not None and b.reverse_to_image_ms > 0]
+    lo = 10 ** math.floor(math.log10(min(vals + [budget_ms])))
+    hi = 10 ** math.ceil(math.log10(max(vals + [budget_ms * 1.25])))
+    span = math.log10(hi) - math.log10(lo)
+    pad_l, pad_r, pad_t, pad_b = 72, 12, 14, 40
     pw, ph = w - pad_l - pad_r, h - pad_t - pad_b
     n = max([len(boots) for _, boots, _ in series] + [1])
-    step = 500 if top <= 4000 else 1000 if top <= 10000 else 5000
+    offs = [0.5] if len(series) == 1 else [0.32, 0.68]  # main and this change side by side in each boot's slot
 
-    def x(i: int) -> float:
-        return pad_l + (i + 0.5) * pw / n
+    def x(i: int, k: int) -> float:
+        return pad_l + (i + offs[k]) * pw / n
 
     def y(v: float) -> float:
-        return pad_t + ph - v / top * ph
+        return pad_t + ph - (math.log10(max(v, lo)) - math.log10(lo)) / span * ph
 
     r = 4.5 if n <= 40 else 3.2 if n <= 120 else 2.6
     parts = [f'<svg class="plot" viewBox="0 0 {w} {h}" role="img" '
-             f'aria-label="Reverse-to-image time for each boot, with the {budget_ms / 1000:.1f} s budget line">']
-    for t in range(0, int(top) + 1, step):
-        parts.append(f'<line class="grid" x1="{pad_l}" x2="{w - pad_r}" y1="{y(t):.1f}" y2="{y(t):.1f}"/>'
-                     f'<text class="tick" x="{pad_l - 8}" y="{y(t) + 4:.1f}" text-anchor="end">{t / 1000:.1f} s</text>')
+             f'aria-label="Reverse-to-image time for each boot on a log scale, with the {budget_ms / 1000:.1f} s budget line">']
+    d = lo
+    while d <= hi:
+        for m in (1, 2, 5):
+            t = d * m
+            if t > hi:
+                break
+            parts.append(f'<line class="grid{"" if m == 1 else " minor"}" x1="{pad_l}" x2="{w - pad_r}" '
+                         f'y1="{y(t):.1f}" y2="{y(t):.1f}"/>'
+                         f'<text class="tick" x="{pad_l - 8}" y="{y(t) + 5:.1f}" text-anchor="end">{_tick_label(t)}</text>')
+        d *= 10
     parts.append(f'<line class="budget" x1="{pad_l}" x2="{w - pad_r}" y1="{y(budget_ms):.1f}" y2="{y(budget_ms):.1f}"/>'
                  f'<text class="budget-label" x="{w - pad_r}" y="{y(budget_ms) - 7:.1f}" text-anchor="end">'
                  f'FMVSS 111 budget, {budget_ms / 1000:.1f} s</text>')
-    for name, boots, cls in series:
+    for k, (name, boots, cls) in enumerate(series):
         for i, b in enumerate(boots):
             v = b.reverse_to_image_ms
             if v is None:
-                parts.append(f'<text class="miss" x="{x(i):.1f}" y="{pad_t + 12}" text-anchor="middle">'
+                parts.append(f'<text class="miss" x="{x(i, k):.1f}" y="{pad_t + 12}" text-anchor="middle">'
                              f'&#215;<title>{html.escape(name)} boot {b.index}: no image</title></text>')
                 continue
             over = " over" if v > budget_ms else ""
-            parts.append(f'<circle class="{cls}{over}" cx="{x(i):.1f}" cy="{y(v):.1f}" r="{r}">'
+            parts.append(f'<circle class="{cls}{over}" cx="{x(i, k):.1f}" cy="{y(v):.1f}" r="{r}">'
                          f'<title>{html.escape(name)} boot {b.index}: {v:.0f} ms</title></circle>')
-    parts.append(f'<text class="axis" x="{pad_l + pw / 2:.0f}" y="{h - 8}" text-anchor="middle">'
-                 f'cold boot, in order (n = {n})</text></svg>')
+    parts.append(f'<text class="axis" x="{pad_l + pw / 2:.0f}" y="{h - 10}" text-anchor="middle">'
+                 f'cold boot, in order (n = {n}); time on a log scale</text></svg>')
     return "".join(parts)
 
 
@@ -176,6 +193,23 @@ def _stats(verdict: Verdict, budget_ms: float) -> str:
         for v, k, bad in tiles) + "</div>"
 
 
+def _alone(entry: dict) -> str:
+    """One build-file line applied on its own to main, as the gate measured it."""
+    s = entry.get("summary") or {}
+    if not s:
+        return "applied alone to main"
+    return (f"applied alone to main: {s['within']} of {s['n']} boots on time, "
+            f"worst {_secs(s.get('worst_ms'))}")
+
+
+def _pass_reasons(verdict: Verdict, budget_ms: float) -> str:
+    c, b = verdict.cand, verdict.base
+    out = [f"{c.within} of {c.n} boots showed the image within the {budget_ms / 1000:.1f} s budget."]
+    if b is not None and c.worst_ms is not None and b.worst_ms is not None:
+        out.append(f"Worst boot {_secs(c.worst_ms)}, against {_secs(b.worst_ms)} on main.")
+    return "".join(f"<li>{html.escape(t)}</li>" for t in out)
+
+
 def render(verdict: Verdict, cand: list[Boot], base: list[Boot] | None, meta: dict,
            budget_ms: float = BUDGET_MS) -> str:
     ok = verdict.passed
@@ -185,16 +219,16 @@ def render(verdict: Verdict, cand: list[Boot], base: list[Boot] | None, meta: di
     if base:
         series.append(("main", base, "d-main"))
     series.append(("this change", cand, "d-cand"))
-    reasons = "".join(f"<li>{html.escape(r)}</li>" for r in verdict.reasons) or "<li>Every boot showed the image within budget.</li>"
+    reasons = "".join(f"<li>{html.escape(r)}</li>" for r in verdict.reasons) or _pass_reasons(verdict, budget_ms)
     guilty = ""
     if verdict.guilty:
         guilty = ('<section class="be-sec" id="cause"><h2>Caused by</h2><ul class="cause">' + "".join(
-            f"<li><code>{html.escape(g['change'])}</code><span>worst {g['summary']['worst_ms'] or 0:.0f} ms, "
-            f"{g['summary']['within']} of {g['summary']['n']} on time</span></li>" for g in verdict.guilty)
+            f"<li><code>{html.escape(g['change'])}</code><span>{_alone(g)}</span></li>" for g in verdict.guilty)
             + "</ul></section>")
     if verdict.cleared:
         guilty += ('<section class="be-sec"><h2>Checked and cleared</h2><ul class="cause is-cleared">' + "".join(
-            f"<li><code>{html.escape(c['change'])}</code></li>" for c in verdict.cleared) + "</ul></section>")
+            f"<li><code>{html.escape(c['change'])}</code><span>{_alone(c)}</span></li>" for c in verdict.cleared)
+            + "</ul></section>")
     legend = ('<p class="legend">' + ('<span class="k-main"><i></i>main</span>' if base else "")
               + '<span class="k-cand"><i></i>this change</span>'
               + f'<span class="k-budget"><i></i>FMVSS 111 budget, {budget_ms / 1000:.1f} s</span></p>')
