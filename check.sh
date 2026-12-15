@@ -12,10 +12,14 @@ cd "$(dirname "$0")"
 # gate loop against the TEST DOUBLE target (host/targets/selftest.json, never a reported number).
 python3 -W error::ResourceWarning host/tests/test_backing_event.py
 
+# Real QNX 8.0: the target programs build with qcc, and one cold boot of the camera-first
+# image in QEMU shows a frame after reverse within 2.0 s (host clock).
+python3 -I host/tests/qnx_smoke.py
+
 # Evidence labels: once evidence/EVAL_PLAN.md exists, the public text (README, submission text,
 # video script) must label every evidence claim for its kind.
 if [ -f evidence/EVAL_PLAN.md ] && [ -f evidence_lint.py ]; then
   python3 -I evidence_lint.py
 fi
 
-echo "check.sh: host harness checks passed"
+echo "check.sh: host harness and QNX checks passed"
