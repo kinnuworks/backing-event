@@ -8,6 +8,7 @@ It needs QNX because the thing it checks is a time. US rule FMVSS 111 wants the 
 
 **Where it stands.** Evidence, stated plainly: no real users yet; it was built for this hackathon. Instead: our own test boots of the QNX 8.0 image in QEMU (x86_64, software emulation), on seeded changes we wrote, modelled on the recalls below. Each one reruns from the repo with one command.
 
+- Claim: the camera-first image shows the rear image within 2.0 s of reverse. Evidence type: our own test boots in QEMU, not real users. Result: 200 of 200 cold boots within 2.0 s (95% Wilson interval 98.1% to 100%): median 21 ms, worst 36 ms from reverse to the first frame posted, timed on the host. Rerun: `evidence/run_seeded.sh`.
 - Claim: the gate blocks a change that makes the rear camera late, and names the line. Evidence type: our own test boots in QEMU, not real users. Result: 3 of 3 seeded regressions blocked, each with its line named (95% Wilson interval 43.9% to 100%). The worst: `waitfor /dev/hd0 10` ahead of the camera took the worst case from 25 ms to 6.27 s, with 10 of 10 boots over 2.0 s. Rerun: `evidence/run_seeded.sh`.
 - Claim: clean changes pass. Result: 2 of 3 passed (95% Wilson interval 20.8% to 93.9%). The third, an 8-second migration at priority 5 started after the camera, was blocked: the worst case rose from 29 ms to 136 ms on the host clock, over the 100 ms tolerance (21 ms to 56 ms on the guest's own clock). Rerun: `evidence/run_seeded.sh`.
 - The camera chain is armed 0.6 s after power-on, before the system disks mount.
