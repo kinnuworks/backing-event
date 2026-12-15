@@ -148,5 +148,29 @@ class EndToEnd(unittest.TestCase):
         self.assertGreater(v["cand"]["missing"], 0)
 
 
+class HostClock(unittest.TestCase):
+    """Reverse-to-image is timed on the host from the moment reverse is selected, so a target
+    that only notices reverse late (slow boot, gear manager not up yet) is charged for it."""
+
+    def boot(self, text):
+        d = tempfile.mkdtemp(prefix="be-test-")
+        img = os.path.join(d, "image.build")
+        with open(img, "w") as f:
+            f.write(text)
+        target = runner.load_target("host/targets/selftest.json")
+        return runner.boot_once(target, img, 0, timeout_s=6)
+
+    def test_late_gear_reader_is_charged_on_host_clock(self):
+        b = self.boot(BASE.replace("  nav &\n", "  nav &\n  late-gear 1.2 &\n"))
+        self.assertIsNotNone(b.host_reverse_ms)
+        self.assertIsNotNone(b.host_frame_ms)
+        self.assertGreaterEqual(b.reverse_to_image_ms, 900)
+
+    def test_prompt_target_is_fast_on_host_clock(self):
+        b = self.boot(BASE)
+        self.assertLess(b.reverse_to_image_ms, 500)
+        self.assertEqual(b.clock, "host")
+
+
 if __name__ == "__main__":
     unittest.main()

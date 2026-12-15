@@ -1,7 +1,8 @@
 """TEST DOUBLE, not QNX. Stands in for `qemu-system-* ...` so the host harness can be tested
 without a QNX image: it opens the gear line as a Unix socket server, prints the same BE lines
 the real image prints, and makes the first frame slower for each line containing `slow`
-that comes before the `rearcam` line in its "image" (the build file, copied as-is).
+that comes before the `rearcam` line in its "image" (the build file, copied as-is), and reads
+the gear line late for a `late-gear <s>` line.
 
 usage: fake_target.py <image> <gear-socket>
 """
@@ -22,6 +23,12 @@ camera_ready_s = 0.05 + 0.6 * slow_before
 frame_after_reverse_s = 0.05 if slow_before == 0 else 0.4 * slow_before
 if "no-frame" in " ".join(lines):
     frame_after_reverse_s = None
+# "late-gear <s>": the gear line is not read until <s> seconds after power-on (a slow boot).
+late_gear_s = 0.0
+for l in lines:
+    p = l.split()
+    if len(p) >= 2 and p[0] == "late-gear":
+        late_gear_s = float(p[1])
 
 t0 = time.monotonic_ns()
 now = lambda: time.monotonic_ns() - t0
@@ -38,7 +45,7 @@ while True:
     if ready_at is None and t >= camera_ready_s * 1e9:
         ready_at = t
         print(f"BE camera-ready {t}", flush=True)
-    if reverse_at is None:
+    if reverse_at is None and t >= late_gear_s * 1e9:
         try:
             if conn.recv(1) == b"R":
                 reverse_at = t
